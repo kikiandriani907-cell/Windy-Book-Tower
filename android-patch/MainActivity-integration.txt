@@ -1,0 +1,17 @@
+CAPACITOR MainActivity WIRING — DO NOT replace your MainActivity wholesale
+
+1) Preserve your existing imports, class declaration, and Capacitor setup.
+2) In onCreate(), after super.onCreate(savedInstanceState), register the bridge:
+
+    bridge?.webView?.addJavascriptInterface(
+        RewardedAdsBridge(this, bridge!!.webView), "AndroidAds"
+    )
+
+This assumes your Capacitor version exposes `bridge` and `bridge.webView` in MainActivity.
+If your version differs, adapt to the WebView instance; compile errors may depend on Capacitor version.
+
+3) Initialize Google Mobile Ads (once), preferably after activity creation:
+
+    com.google.android.gms.ads.MobileAds.initialize(this) {}
+
+Keep this call and bridge registration in your existing lifecycle code. Confirm bridge registration occurs before game JavaScript calls it.

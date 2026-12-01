@@ -1,0 +1,5 @@
+Add inside dependencies {} in android/app/build.gradle:
+
+implementation 'com.google.android.gms:play-services-ads:23.6.0'
+
+If your project uses a newer SDK/dependency policy, check Google's current official quick-start for the latest compatible version.
