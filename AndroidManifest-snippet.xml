@@ -1,0 +1,8 @@
+Add inside <application ...> in AndroidManifest.xml. Replace the value with your AdMob APP ID (format ca-app-pub-...~...):
+
+<meta-data
+    android:name="com.google.android.gms.ads.APPLICATION_ID"
+    android:value="ca-app-pub-XXXXXXXXXXXXXXXX~YYYYYYYYYY" />
+
+Ensure the INTERNET permission is present outside <application>:
+<uses-permission android:name="android.permission.INTERNET" />
