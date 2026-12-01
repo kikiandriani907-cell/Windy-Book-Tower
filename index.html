@@ -1,0 +1,2068 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<title>WINDY BOOK TOWER</title>
+<style>
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+    touch-action: manipulation;
+  }
+  html, body {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: #1e140e;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    color: #fff8eb;
+  }
+  #gameContainer {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    overflow: hidden;
+  }
+  canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+
+  /* UI OVERLAYS */
+  .overlay {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+    z-index: 20;
+    transition: opacity 0.3s ease, transform 0.3s ease;
+  }
+  .hidden {
+    opacity: 0;
+    pointer-events: none;
+    transform: scale(0.97);
+  }
+
+  /* MAIN MENU */
+  #mainMenu {
+    background: radial-gradient(circle at 50% 35%, rgba(42, 26, 16, 0.42) 0%, rgba(20, 12, 8, 0.84) 100%);
+    backdrop-filter: blur(3px);
+    -webkit-backdrop-filter: blur(3px);
+    justify-content: space-between;
+    padding-top: max(42px, env(safe-area-inset-top));
+    padding-bottom: max(36px, env(safe-area-inset-bottom));
+  }
+  .title-block {
+    text-align: center;
+    margin-top: 10px;
+    animation: floatTitle 3.6s ease-in-out infinite;
+  }
+  @keyframes floatTitle {
+    0%, 100% { transform: translateY(0px); }
+    50% { transform: translateY(-6px); }
+  }
+  .subtitle-tag {
+    display: inline-block;
+    background: rgba(245, 184, 75, 0.22);
+    border: 1px solid rgba(245, 184, 75, 0.5);
+    color: #ffd98e;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 2.2px;
+    padding: 5px 14px;
+    border-radius: 99px;
+    margin-bottom: 10px;
+    text-transform: uppercase;
+  }
+  .game-title {
+    font-size: clamp(38px, 9.5vw, 54px);
+    font-weight: 900;
+    line-height: 0.98;
+    letter-spacing: 1px;
+    color: #fff6e5;
+    text-shadow: 0 4px 0 #7c3f18, 0 10px 24px rgba(0, 0, 0, 0.65);
+  }
+  .game-title span {
+    display: block;
+    color: #ffca63;
+    font-size: clamp(32px, 8.2vw, 46px);
+  }
+
+  .menu-buttons {
+    width: 100%;
+    max-width: 300px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    margin-bottom: 8px;
+  }
+  .btn {
+    border: none;
+    border-radius: 18px;
+    padding: 15px 22px;
+    font-size: 16px;
+    font-weight: 800;
+    letter-spacing: 0.8px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    transition: transform 0.12s ease, box-shadow 0.12s ease, background 0.2s ease;
+    box-shadow: 0 6px 0 rgba(0, 0, 0, 0.35), 0 10px 20px rgba(0, 0, 0, 0.3);
+  }
+  .btn:active {
+    transform: translateY(4px);
+    box-shadow: 0 2px 0 rgba(0, 0, 0, 0.35), 0 4px 10px rgba(0, 0, 0, 0.3);
+  }
+  .btn-primary {
+    background: linear-gradient(180deg, #ffcf6e 0%, #e89428 100%);
+    color: #3a1c07;
+    font-size: 19px;
+    padding: 17px 24px;
+    box-shadow: 0 6px 0 #99530c, 0 12px 24px rgba(232, 148, 40, 0.35);
+  }
+  .btn-secondary {
+    background: rgba(66, 43, 29, 0.88);
+    color: #f9ead3;
+    border: 1px solid rgba(255, 223, 173, 0.25);
+  }
+  .btn-row {
+    display: flex;
+    gap: 10px;
+  }
+  .btn-row .btn {
+    flex: 1;
+    padding: 13px 12px;
+    font-size: 14px;
+  }
+
+  /* MODAL PANELS */
+  .modal-card {
+    width: 100%;
+    max-width: 350px;
+    background: linear-gradient(180deg, rgba(58, 37, 24, 0.96) 0%, rgba(36, 22, 14, 0.98) 100%);
+    border: 1.5px solid rgba(255, 214, 148, 0.3);
+    border-radius: 26px;
+    padding: 24px 22px;
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.7);
+    text-align: center;
+  }
+  .modal-title {
+    font-size: 24px;
+    font-weight: 900;
+    color: #ffd278;
+    margin-bottom: 14px;
+    letter-spacing: 0.5px;
+  }
+  .howto-list {
+    text-align: left;
+    display: flex;
+    flex-direction: column;
+    gap: 11px;
+    margin-bottom: 20px;
+    font-size: 14px;
+    line-height: 1.45;
+    color: #f2e2ca;
+  }
+  .howto-item {
+    display: flex;
+    gap: 10px;
+    align-items: flex-start;
+    background: rgba(255, 255, 255, 0.05);
+    padding: 10px 12px;
+    border-radius: 14px;
+  }
+  .howto-icon {
+    font-size: 18px;
+    flex-shrink: 0;
+  }
+
+  .stats-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-bottom: 20px;
+  }
+  .stat-box {
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(255, 218, 163, 0.16);
+    border-radius: 16px;
+    padding: 12px 10px;
+  }
+  .stat-label {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+    color: #cbb292;
+    margin-bottom: 4px;
+  }
+  .stat-val {
+    font-size: 22px;
+    font-weight: 900;
+    color: #ffcf6e;
+  }
+
+  /* HUD DURING PLAY */
+  #hud {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    z-index: 10;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: max(14px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom));
+  }
+  .hud-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 8px;
+  }
+  .hud-pill {
+    background: rgba(34, 21, 13, 0.74);
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+    border: 1px solid rgba(255, 218, 163, 0.24);
+    border-radius: 16px;
+    padding: 8px 13px;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+  }
+  .score-main {
+    font-size: 26px;
+    font-weight: 900;
+    color: #ffcf6e;
+    line-height: 1;
+  }
+  .score-sub {
+    font-size: 11px;
+    color: #e6d1b5;
+    margin-top: 3px;
+    font-weight: 600;
+  }
+  .hud-center-info {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+  }
+  .level-badge {
+    background: linear-gradient(180deg, rgba(255, 207, 110, 0.25), rgba(232, 148, 40, 0.25));
+    border: 1px solid rgba(255, 207, 110, 0.45);
+    color: #ffe3a8;
+    font-size: 12px;
+    font-weight: 800;
+    padding: 4px 12px;
+    border-radius: 99px;
+    letter-spacing: 0.8px;
+  }
+  .wind-card {
+    background: rgba(28, 18, 12, 0.78);
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    border-radius: 16px;
+    padding: 7px 14px;
+    min-width: 164px;
+    text-align: center;
+    transition: border-color 0.25s ease, transform 0.2s ease;
+  }
+  .wind-card.gust {
+    border-color: #ff6b6b;
+    box-shadow: 0 0 16px rgba(255, 90, 90, 0.35);
+    transform: scale(1.04);
+  }
+  .wind-label {
+    font-size: 12px;
+    font-weight: 800;
+    letter-spacing: 0.6px;
+    color: #a8e6ff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+  }
+  .wind-card.gust .wind-label {
+    color: #ff9494;
+  }
+  .wind-bar-bg {
+    width: 100%;
+    height: 6px;
+    background: rgba(255, 255, 255, 0.14);
+    border-radius: 99px;
+    margin-top: 5px;
+    overflow: hidden;
+    position: relative;
+  }
+  .wind-bar-fill {
+    height: 100%;
+    width: 20%;
+    background: linear-gradient(90deg, #64d2ff, #ffd166);
+    border-radius: 99px;
+    transition: width 0.15s ease, background 0.25s ease;
+  }
+  .wind-card.gust .wind-bar-fill {
+    background: linear-gradient(90deg, #ff9f43, #ff4757);
+  }
+
+  .btn-icon {
+    pointer-events: auto;
+    width: 44px;
+    height: 44px;
+    border-radius: 14px;
+    background: rgba(34, 21, 13, 0.78);
+    border: 1px solid rgba(255, 218, 163, 0.28);
+    color: #fff3de;
+    font-size: 18px;
+    font-weight: 900;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+  }
+  .btn-icon:active {
+    transform: scale(0.93);
+  }
+
+  .hud-bottom-hint {
+    text-align: center;
+    font-size: 13px;
+    font-weight: 700;
+    color: rgba(255, 244, 224, 0.8);
+    text-shadow: 0 2px 6px rgba(0, 0, 0, 0.65);
+    letter-spacing: 0.5px;
+    transition: opacity 0.4s ease;
+  }
+
+  /* POPUP BANNER */
+  #comboBanner {
+    position: absolute;
+    top: 24%;
+    left: 50%;
+    transform: translate(-50%, -50%) scale(0.7);
+    pointer-events: none;
+    z-index: 15;
+    font-size: 28px;
+    font-weight: 900;
+    color: #ffe07d;
+    text-shadow: 0 3px 0 #8a440c, 0 8px 20px rgba(0, 0, 0, 0.6);
+    opacity: 0;
+    white-space: nowrap;
+    transition: transform 0.25s cubic-bezier(0.18, 0.89, 0.32, 1.28), opacity 0.25s ease;
+  }
+  #comboBanner.show {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1);
+  }
+
+  .gameover-badge {
+    display: inline-block;
+    background: rgba(255, 92, 92, 0.2);
+    border: 1px solid rgba(255, 110, 110, 0.45);
+    color: #ff9c9c;
+    font-size: 12px;
+    font-weight: 800;
+    padding: 4px 12px;
+    border-radius: 99px;
+    margin-bottom: 8px;
+    letter-spacing: 1px;
+  }
+  .new-record-tag {
+    display: inline-block;
+    background: linear-gradient(90deg, #ffcf6e, #ff9f43);
+    color: #3a1c07;
+    font-size: 11px;
+    font-weight: 900;
+    padding: 3px 10px;
+    border-radius: 99px;
+    margin-bottom: 10px;
+  }
+</style>
+</head>
+<body>
+<div id="gameContainer">
+  <canvas id="gameCanvas"></canvas>
+
+  <!-- IN-GAME HUD -->
+  <div id="hud" class="hidden">
+    <div class="hud-top">
+      <div class="hud-pill">
+        <div class="score-main" id="hudScore">0</div>
+        <div class="score-sub">📚 <span id="hudBooks">0</span> &nbsp;|&nbsp; 🏆 <span id="hudBest">0</span></div>
+      </div>
+
+      <div class="hud-center-info">
+        <div class="level-badge" id="hudLevel">LEVEL 1</div>
+      </div>
+
+      <button class="btn-icon" id="btnPause" aria-label="Pause">❚❚</button>
+    </div>
+
+    <div class="hud-bottom-hint" id="tapHint">KETUK LAYAR UNTUK MENJATUHKAN BUKU</div>
+  </div>
+
+  <!-- FLOATING COMBO / PERFECT TEXT -->
+  <div id="comboBanner">PERFECT!</div>
+
+  <!-- MAIN MENU -->
+  <div id="mainMenu" class="overlay">
+    <div class="title-block">
+      <div class="subtitle-tag">Cozy Library Edition</div>
+      <h1 class="game-title">WINDY<span>BOOK TOWER</span></h1>
+    </div>
+
+    <div class="menu-buttons">
+      <button class="btn btn-primary" id="btnPlay">▶ PLAY</button>
+      <div class="btn-row">
+        <button class="btn btn-secondary" id="btnHowTo">📖 CARA MAIN</button>
+        <button class="btn btn-secondary" id="btnBest">🏆 REKOR</button>
+      </div>
+      <button class="btn btn-secondary" id="btnMenuSound">🔊 SOUND: ON</button>
+    </div>
+  </div>
+
+  <!-- HOW TO PLAY MODAL -->
+  <div id="howToModal" class="overlay hidden" style="background: rgba(15, 9, 5, 0.78); backdrop-filter: blur(4px);">
+    <div class="modal-card">
+      <div class="modal-title">CARA BERMAIN</div>
+      <div class="howto-list">
+        <div class="howto-item">
+          <div class="howto-icon">👆</div>
+          <div><b>Ketuk Layar</b> saat buku melayang tepat di atas pusat tumpukan untuk menjatuhkannya.</div>
+        </div>
+        <div class="howto-item">
+          <div class="howto-icon">🌬️</div>
+          <div><b>Perhatikan Gerakan Buku.</b> Atur waktu ketukan dengan tepat agar buku jatuh di atas tumpukan.</div>
+        </div>
+        <div class="howto-item">
+          <div class="howto-icon">✨</div>
+          <div><b>Penempatan Presisi</b> menjaga lebar buku tetap utuh dan menghasilkan bonus <b>PERFECT & COMBO</b>.</div>
+        </div>
+        <div class="howto-item">
+          <div class="howto-icon">⚖️</div>
+          <div>Jika buku meleset terlalu jauh atau pusat massa menara melewati batas meja, menara akan runtuh!</div>
+        </div>
+      </div>
+      <button class="btn btn-primary" style="width: 100%;" id="btnCloseHowTo">MENGERTI</button>
+    </div>
+  </div>
+
+  <!-- BEST SCORE MODAL -->
+  <div id="bestModal" class="overlay hidden" style="background: rgba(15, 9, 5, 0.78); backdrop-filter: blur(4px);">
+    <div class="modal-card">
+      <div class="modal-title">🏆 REKOR PERPUSTAKAAN</div>
+      <div class="stats-grid">
+        <div class="stat-box">
+          <div class="stat-label">Skor Tertinggi</div>
+          <div class="stat-val" id="statBestScore">0</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">Menara Tertinggi</div>
+          <div class="stat-val" id="statBestBooks">0</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">Total Buku</div>
+          <div class="stat-val" id="statTotalBooks">0</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">Total Main</div>
+          <div class="stat-val" id="statTotalGames">0</div>
+        </div>
+      </div>
+      <button class="btn btn-primary" style="width: 100%;" id="btnCloseBest">TUTUP</button>
+    </div>
+  </div>
+
+  <!-- PAUSE MODAL -->
+  <div id="pauseModal" class="overlay hidden" style="background: rgba(15, 9, 5, 0.75); backdrop-filter: blur(4px);">
+    <div class="modal-card">
+      <div class="modal-title">⏸ JEDA</div>
+      <div class="menu-buttons" style="max-width: 100%; margin: 0;">
+        <button class="btn btn-primary" id="btnResume">▶ LANJUTKAN</button>
+        <button class="btn btn-secondary" id="btnPauseRestart">↻ ULANGI</button>
+        <button class="btn btn-secondary" id="btnPauseSound">🔊 SOUND: ON</button>
+        <button class="btn btn-secondary" id="btnPauseHome">🏠 MENU UTAMA</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- GAME OVER MODAL -->
+  <div id="gameOverModal" class="overlay hidden" style="background: rgba(15, 9, 5, 0.78); backdrop-filter: blur(4px);">
+    <div class="modal-card">
+      <div class="gameover-badge">MENARA RUNTUH</div>
+      <div class="modal-title" style="margin-bottom: 6px;">GAME OVER</div>
+      <div id="newRecordBadge" class="new-record-tag hidden">★ REKOR BARU! ★</div>
+      <div class="stats-grid" style="margin-top: 10px;">
+        <div class="stat-box">
+          <div class="stat-label">Skor Akhir</div>
+          <div class="stat-val" id="goScore">0</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">Tinggi Buku</div>
+          <div class="stat-val" id="goBooks">0</div>
+        </div>
+        <div class="stat-box" style="grid-column: span 2;">
+          <div class="stat-label">Rekor Tertinggi</div>
+          <div class="stat-val" id="goBest">0</div>
+        </div>
+      </div>
+      <div class="menu-buttons" style="max-width: 100%; margin: 0;">
+        <button class="btn btn-primary" id="btnContinueAd">▶ LANJUTKAN • TONTON IKLAN</button>
+        <button class="btn btn-secondary" id="btnRetry">↻ MULAI ULANG</button>
+        <button class="btn btn-secondary" id="btnGoHome">🏠 MENU UTAMA</button>
+        <div id="adStatus" style="font-size:11px;line-height:1.4;color:#cbb292;margin-top:2px;">Tonton iklan sampai selesai untuk mendapatkan 1 kesempatan lanjut.</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  'use strict';
+
+  /* =========================================================================
+     1. STORAGE SYSTEM (LocalStorage Persistence)
+     ========================================================================= */
+  const STORAGE_KEY = 'windy_book_tower_v1';
+  const Storage = {
+    data: {
+      bestScore: 0,
+      bestHeight: 0,
+      totalBooks: 0,
+      gamesPlayed: 0,
+      soundOn: true
+    },
+    load() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          this.data = Object.assign(this.data, parsed);
+        }
+      } catch (e) {}
+    },
+    save() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(this.data));
+      } catch (e) {}
+    }
+  };
+  Storage.load();
+
+  /* =========================================================================
+     2. PROCEDURAL WEB AUDIO ENGINE (100% Offline Cozy Synth & Wind SFX)
+     ========================================================================= */
+  const Sound = {
+    ctx: null,
+    enabled: Storage.data.soundOn,
+    windGain: null,
+    windFilter: null,
+    bgmTimer: null,
+    bgmStep: 0,
+
+    init() {
+      if (this.ctx) return;
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (!AudioCtx) return;
+      this.ctx = new AudioCtx();
+      this.setupWindLoop();
+      this.startBgm();
+    },
+
+    resume() {
+      if (this.ctx && this.ctx.state === 'suspended') {
+        this.ctx.resume().catch(() => {});
+      }
+    },
+
+    setEnabled(val) {
+      this.enabled = val;
+      Storage.data.soundOn = val;
+      Storage.save();
+      if (this.windGain && this.ctx) {
+        this.windGain.gain.setTargetAtTime(val ? 0.02 : 0, this.ctx.currentTime, 0.1);
+      }
+    },
+
+    setupWindLoop() {
+      if (!this.ctx) return;
+      const bufferSize = this.ctx.sampleRate * 2;
+      const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+      const output = buffer.getChannelData(0);
+      let lastOut = 0;
+      for (let i = 0; i < bufferSize; i++) {
+        const white = Math.random() * 2 - 1;
+        output[i] = (lastOut + (0.02 * white)) / 1.02;
+        lastOut = output[i];
+        output[i] *= 2.5;
+      }
+
+      const noise = this.ctx.createBufferSource();
+      noise.buffer = buffer;
+      noise.loop = true;
+
+      this.windFilter = this.ctx.createBiquadFilter();
+      this.windFilter.type = 'bandpass';
+      this.windFilter.frequency.value = 320;
+      this.windFilter.Q.value = 1.8;
+
+      this.windGain = this.ctx.createGain();
+      this.windGain.gain.value = 0;
+
+      noise.connect(this.windFilter);
+      this.windFilter.connect(this.windGain);
+      this.windGain.connect(this.ctx.destination);
+      noise.start();
+    },
+
+    updateWindAudio(strength, isPlaying) {
+      if (!this.ctx || !this.windGain || !this.windFilter) return;
+      const now = this.ctx.currentTime;
+      if (!this.enabled || !isPlaying) {
+        this.windGain.gain.setTargetAtTime(0, now, 0.15);
+        return;
+      }
+      const targetGain = 0.012 + Math.min(1, strength) * 0.085;
+      const targetFreq = 260 + Math.min(1, strength) * 520;
+      this.windGain.gain.setTargetAtTime(targetGain, now, 0.2);
+      this.windFilter.frequency.setTargetAtTime(targetFreq, now, 0.2);
+    },
+
+    startBgm() {
+      if (this.bgmTimer) clearInterval(this.bgmTimer);
+      const notes = [
+        261.63, 329.63, 392.00, 493.88, 523.25, 392.00, 329.63, 293.66,
+        220.00, 261.63, 329.63, 392.00, 440.00, 392.00, 329.63, 246.94
+      ];
+      this.bgmTimer = setInterval(() => {
+        if (!this.enabled || !this.ctx || this.ctx.state !== 'running') return;
+        const freq = notes[this.bgmStep % notes.length];
+        this.bgmStep++;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, now);
+        gain.gain.setValueAtTime(0.0001, now);
+        gain.gain.exponentialRampToValueAtTime(0.022, now + 0.08);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.75);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.8);
+      }, 650);
+    },
+
+    playDrop() {
+      if (!this.enabled || !this.ctx) return;
+      const now = this.ctx.currentTime;
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(340, now);
+      osc.frequency.exponentialRampToValueAtTime(140, now + 0.14);
+      gain.gain.setValueAtTime(0.09, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
+      osc.connect(gain);
+      gain.connect(this.ctx.destination);
+      osc.start(now);
+      osc.stop(now + 0.16);
+    },
+
+    playLand(accuracy = 0.5) {
+      if (!this.enabled || !this.ctx) return;
+      const now = this.ctx.currentTime;
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      osc.type = 'sine';
+      const baseFreq = 115 + accuracy * 45;
+      osc.frequency.setValueAtTime(baseFreq, now);
+      osc.frequency.exponentialRampToValueAtTime(48, now + 0.16);
+      gain.gain.setValueAtTime(0.22, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+      osc.connect(gain);
+      gain.connect(this.ctx.destination);
+      osc.start(now);
+      osc.stop(now + 0.19);
+    },
+
+    playPerfect(combo) {
+      if (!this.enabled || !this.ctx) return;
+      const now = this.ctx.currentTime;
+      const pitchShift = Math.min(combo, 8) * 35;
+      [523.25 + pitchShift, 659.25 + pitchShift, 783.99 + pitchShift].forEach((freq, idx) => {
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(freq, now + idx * 0.055);
+        gain.gain.setValueAtTime(0.001, now + idx * 0.055);
+        gain.gain.linearRampToValueAtTime(0.11, now + idx * 0.055 + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.055 + 0.28);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now + idx * 0.055);
+        osc.stop(now + idx * 0.055 + 0.3);
+      });
+    },
+
+    playSlice() {
+      if (!this.enabled || !this.ctx) return;
+      const now = this.ctx.currentTime;
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(220, now);
+      osc.frequency.exponentialRampToValueAtTime(85, now + 0.2);
+      gain.gain.setValueAtTime(0.07, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+      osc.connect(gain);
+      gain.connect(this.ctx.destination);
+      osc.start(now);
+      osc.stop(now + 0.23);
+    },
+
+    playGameOver() {
+      if (!this.enabled || !this.ctx) return;
+      const now = this.ctx.currentTime;
+      const freqs = [311.13, 277.18, 246.94, 196.00];
+      freqs.forEach((f, i) => {
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(f, now + i * 0.14);
+        gain.gain.setValueAtTime(0.12, now + i * 0.14);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.14 + 0.35);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now + i * 0.14);
+        osc.stop(now + i * 0.14 + 0.36);
+      });
+    }
+  };
+
+  /* =========================================================================
+     3. BOOK DESIGN GENERATOR (Varied Palettes, Motifs, 3D Look)
+     ========================================================================= */
+  const BOOK_PALETTES = [
+    { cover: '#8e2b2b', dark: '#591616', accent: '#f3c669' },
+    { cover: '#23574a', dark: '#13332b', accent: '#e9c46a' },
+    { cover: '#27496d', dark: '#14283d', accent: '#ffd166' },
+    { cover: '#6a395c', dark: '#3f1f36', accent: '#f4a261' },
+    { cover: '#a65628', dark: '#663112', accent: '#ffe599' },
+    { cover: '#3d5a80', dark: '#23364f', accent: '#e0fbfc' },
+    { cover: '#5c6b3c', dark: '#364021', accent: '#fae19d' },
+    { cover: '#8c3b56', dark: '#541e30', accent: '#ffd6a5' },
+    { cover: '#2b6777', dark: '#173b45', accent: '#f2d388' },
+    { cover: '#7f4f24', dark: '#4c2d12', accent: '#ede0d4' }
+  ];
+  const BOOK_MOTIFS = ['star', 'moon', 'leaf', 'crown', 'diamond'];
+  let lastPaletteIndex = -1;
+  let lastMotifIndex = -1;
+
+  function createBookStyle() {
+    let pIdx;
+    do {
+      pIdx = Math.floor(Math.random() * BOOK_PALETTES.length);
+    } while (pIdx === lastPaletteIndex);
+    lastPaletteIndex = pIdx;
+
+    let mIdx;
+    do {
+      mIdx = Math.floor(Math.random() * BOOK_MOTIFS.length);
+    } while (mIdx === lastMotifIndex);
+    lastMotifIndex = mIdx;
+
+    return {
+      palette: BOOK_PALETTES[pIdx],
+      motif: BOOK_MOTIFS[mIdx],
+      bands: 1 + Math.floor(Math.random() * 2),
+      spineOnLeft: Math.random() > 0.35
+    };
+  }
+
+  /* =========================================================================
+     4. CANVAS & RESPONSIVE VIEWPORT SETUP
+     ========================================================================= */
+  const canvas = document.getElementById('gameCanvas');
+  const ctx = canvas.getContext('2d');
+  let viewW = 360;
+  let viewH = 640;
+  let dpr = 1;
+
+  function resizeCanvas() {
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    viewW = window.innerWidth;
+    viewH = window.innerHeight;
+    canvas.width = Math.floor(viewW * dpr);
+    canvas.height = Math.floor(viewH * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  window.addEventListener('resize', resizeCanvas);
+  resizeCanvas();
+
+  /* =========================================================================
+     5. GAME STATE & PHYSICS CONSTANTS
+     ========================================================================= */
+  const STATE = {
+    MENU: 'MENU',
+    PLAYING: 'PLAYING',
+    PAUSED: 'PAUSED',
+    COLLAPSING: 'COLLAPSING',
+    GAMEOVER: 'GAMEOVER'
+  };
+
+  let gameState = STATE.MENU;
+
+  const TABLE_WIDTH = 280;
+  const BASE_BOOK_WIDTH = 176;
+  const MIN_BOOK_WIDTH = 34;
+
+  let stackedBooks = [];
+  let activeBook = null;
+  let fallingPieces = [];
+  let particles = [];
+  let windLines = [];
+
+  // Tower sway & balance physics
+  let towerAngle = 0;
+  let towerAngVel = 0;
+  let impactShake = 0;
+  let slowMoTimer = 0;
+  let collapseTimer = 0;
+  let lastRunBookCount = 0;
+  let continueSnapshot = null;
+  let continueUsed = false;
+
+  // Score & Progression
+  let score = 0;
+  let combo = 0;
+  let level = 1;
+  let isNewRecord = false;
+  let hintShown = true;
+
+  // Dynamic Wind State
+  const Wind = {
+    current: 0,
+    target: 0.15,
+    timer: 0,
+    nextChange: 3.5,
+    isGust: false,
+    gustTimer: 0
+  };
+
+  // Centered Camera System (Tracks vertical midpoint of tower with smooth zoom-out)
+  const Camera = {
+    x: 0,
+    y: -110,
+    zoom: 1,
+    targetX: 0,
+    targetY: -110,
+    targetZoom: 1,
+
+    reset() {
+      this.x = 0;
+      this.y = -110;
+      this.zoom = 1;
+      this.targetX = 0;
+      this.targetY = -110;
+      this.targetZoom = 1;
+    },
+
+    update(dt) {
+      const topY = getTowerTopY();
+      const focusTop = topY - 95;
+      const focusBottom = 55; // Keeps wooden table visible at bottom
+      const totalSpan = Math.max(360, focusBottom - focusTop);
+
+      // Center vertically on the tower's middle
+      this.targetY = (focusTop + focusBottom) * 0.5;
+
+      // Subtle horizontal follow of tower center of mass
+      const comX = getCenterOfMassX();
+      this.targetX = comX * 0.35;
+
+      // Smoothly zoom out as tower grows tall so whole tower remains visible
+      const availableHeight = viewH * 0.80;
+      const desiredZoom = Math.min(1.05, Math.max(0.24, availableHeight / totalSpan));
+      this.targetZoom = desiredZoom;
+
+      // Exponential interpolation (smooth, no sudden jumps)
+      const smooth = 1 - Math.exp(-3.4 * dt);
+      this.x += (this.targetX - this.x) * smooth;
+      this.y += (this.targetY - this.y) * smooth;
+      this.zoom += (this.targetZoom - this.zoom) * smooth;
+    }
+  };
+
+  /* =========================================================================
+     6. HELPER FUNCTIONS (Geometry, Levels, Dynamic Wind)
+     ========================================================================= */
+  function getTowerTopY() {
+    if (stackedBooks.length === 0) return 0;
+    const top = stackedBooks[stackedBooks.length - 1];
+    return top.y - top.h;
+  }
+
+  function getCenterOfMassX() {
+    if (stackedBooks.length === 0) return 0;
+    let weightedSum = 0;
+    let totalMass = 0;
+    for (let i = 0; i < stackedBooks.length; i++) {
+      const b = stackedBooks[i];
+      const mass = b.w * b.h;
+      const heightFactor = (i + 1) / stackedBooks.length;
+      const swayX = Math.sin(towerAngle) * Math.abs(b.y) * 0.65 * heightFactor;
+      weightedSum += (b.x + swayX) * mass;
+      totalMass += mass;
+    }
+    return weightedSum / totalMass;
+  }
+
+  function computeLevel(bookCount) {
+    return Math.floor(bookCount / 3) + 1;
+  }
+
+  function updateWind(dt) {
+    if (gameState !== STATE.PLAYING && gameState !== STATE.MENU) return;
+
+    const effectiveLevel = gameState === STATE.MENU ? 2 : level;
+    Wind.timer += dt;
+
+    if (Wind.isGust) {
+      Wind.gustTimer -= dt;
+      if (Wind.gustTimer <= 0) {
+        Wind.isGust = false;
+        Wind.target *= 0.55;
+      }
+    }
+
+    if (Wind.timer >= Wind.nextChange) {
+      Wind.timer = 0;
+      let maxStrength = 0.25;
+      let changeInterval = 4.5;
+      let allowGust = false;
+      let flipChance = 0.3;
+
+      if (effectiveLevel <= 5) {
+        maxStrength = 0.22 + (effectiveLevel * 0.03);
+        changeInterval = 4.8;
+        flipChance = 0.25;
+      } else if (effectiveLevel <= 10) {
+        maxStrength = 0.48;
+        changeInterval = 3.6;
+        flipChance = 0.65;
+      } else if (effectiveLevel <= 20) {
+        maxStrength = 0.68;
+        changeInterval = 2.2 + Math.random() * 2.2;
+        flipChance = 0.7;
+        allowGust = Math.random() < 0.35;
+      } else if (effectiveLevel <= 30) {
+        maxStrength = 0.85;
+        changeInterval = 1.8 + Math.random() * 1.8;
+        flipChance = 0.8;
+        allowGust = Math.random() < 0.55;
+      } else {
+        maxStrength = 1.0;
+        changeInterval = 1.5 + Math.random() * 1.6;
+        flipChance = 0.85;
+        allowGust = Math.random() < 0.65;
+      }
+
+      Wind.nextChange = changeInterval;
+
+      let dir = Wind.target >= 0 ? 1 : -1;
+      if (Math.random() < flipChance) dir *= -1;
+
+      const magnitude = (0.3 + Math.random() * 0.7) * maxStrength;
+      Wind.target = dir * magnitude;
+
+      if (allowGust && !Wind.isGust) {
+        Wind.isGust = true;
+        Wind.gustTimer = 1.1 + Math.random() * 0.7;
+        Wind.target = dir * Math.min(1.0, magnitude * 1.45);
+      }
+    }
+
+    const windLerp = 1 - Math.exp(-2.8 * dt);
+    Wind.current += (Wind.target - Wind.current) * windLerp;
+
+    if (gameState === STATE.PLAYING) {
+      Sound.updateWindAudio(Math.abs(Wind.current), true);
+    } else {
+      Sound.updateWindAudio(0.15, false);
+    }
+  }
+
+  /* =========================================================================
+     7. SPAWNING BOOKS & STACKING MECHANICS
+     ========================================================================= */
+  function spawnNextBook() {
+    const topBook = stackedBooks[stackedBooks.length - 1];
+    const topY = getTowerTopY();
+
+    const baseW = topBook ? topBook.w : BASE_BOOK_WIDTH;
+    const widthVar = (Math.random() - 0.45) * 10;
+    const w = Math.max(MIN_BOOK_WIDTH + 10, Math.min(BASE_BOOK_WIDTH + 12, baseW + widthVar));
+    const h = 24 + Math.floor(Math.random() * 10);
+
+    const baseSpeed = 165 + Math.min(260, level * 11) + (Math.random() * 25);
+    const fromLeft = Math.random() > 0.5;
+    const spawnRange = 165;
+    const startX = fromLeft ? -spawnRange : spawnRange;
+
+    activeBook = {
+      x: startX,
+      y: topY - 58,
+      w: w,
+      h: h,
+      vx: fromLeft ? baseSpeed : -baseSpeed,
+      vy: 0,
+      state: 'MOVING',
+      style: createBookStyle(),
+      tilt: 0
+    };
+  }
+
+  function dropActiveBook() {
+    if (gameState !== STATE.PLAYING || !activeBook || activeBook.state !== 'MOVING') return;
+    activeBook.state = 'DROPPING';
+    activeBook.vy = 220;
+    Sound.playDrop();
+
+    if (hintShown) {
+      hintShown = false;
+      document.getElementById('tapHint').style.opacity = '0';
+    }
+  }
+
+  function handleBookLanding() {
+    const targetY = getTowerTopY();
+    const prevBook = stackedBooks[stackedBooks.length - 1];
+
+    const heightFactor = stackedBooks.length > 0 ? 1 : 0;
+    const prevSwayX = prevBook
+      ? prevBook.x + Math.sin(towerAngle) * Math.abs(prevBook.y) * 0.55 * heightFactor
+      : 0;
+    const prevW = prevBook ? prevBook.w : TABLE_WIDTH * 0.78;
+
+    const leftA = activeBook.x - activeBook.w / 2;
+    const rightA = activeBook.x + activeBook.w / 2;
+    const leftB = prevSwayX - prevW / 2;
+    const rightB = prevSwayX + prevW / 2;
+
+    const overlapLeft = Math.max(leftA, leftB);
+    const overlapRight = Math.min(rightA, rightB);
+    const overlapW = overlapRight - overlapLeft;
+
+    if (overlapW < MIN_BOOK_WIDTH * 0.55) {
+      fallingPieces.push({
+        x: activeBook.x,
+        y: targetY,
+        w: activeBook.w,
+        h: activeBook.h,
+        vx: (activeBook.x - prevSwayX) * 1.4 + Wind.current * 90,
+        vy: 60,
+        angle: 0,
+        vAngle: (activeBook.x >= prevSwayX ? 1 : -1) * 3.5,
+        style: activeBook.style
+      });
+      activeBook = null;
+      triggerCollapse();
+      return;
+    }
+
+    const offset = activeBook.x - prevSwayX;
+    const absOffset = Math.abs(offset);
+    const perfectThreshold = Math.max(7, prevW * 0.065);
+
+    let finalX = (overlapLeft + overlapRight) / 2;
+    let finalW = overlapW;
+
+    if (absOffset <= perfectThreshold) {
+      finalX = prevBook ? prevBook.x : 0;
+      finalW = Math.min(BASE_BOOK_WIDTH + 10, Math.max(activeBook.w, prevW));
+      combo++;
+
+      if (combo >= 3 && finalW < BASE_BOOK_WIDTH) {
+        finalW = Math.min(BASE_BOOK_WIDTH, finalW + 6);
+      }
+
+      const bonus = 25 * combo;
+      score += 10 + bonus;
+      Sound.playPerfect(combo);
+      spawnSparkles(finalX, targetY - activeBook.h / 2, 16);
+
+      if (combo === 1) showBanner('PERFECT! +35');
+      else if (combo === 2) showBanner('CENTER HIT! COMBO x2');
+      else if (combo === 3) showBanner('AMAZING! COMBO x3');
+      else showBanner(`SUPER STACK! x${combo}`);
+    } else {
+      combo = 0;
+      score += 10;
+      Sound.playLand(overlapW / activeBook.w);
+      Sound.playSlice();
+
+      finalX = finalX - (prevSwayX - (prevBook ? prevBook.x : 0));
+
+      const sliceW = activeBook.w - overlapW;
+      if (sliceW > 3) {
+        const sliceOnRight = rightA > rightB;
+        const sliceX = sliceOnRight ? overlapRight + sliceW / 2 : overlapLeft - sliceW / 2;
+        fallingPieces.push({
+          x: sliceX,
+          y: targetY,
+          w: sliceW,
+          h: activeBook.h,
+          vx: (sliceOnRight ? 75 : -75) + Wind.current * 80,
+          vy: -40,
+          angle: 0,
+          vAngle: sliceOnRight ? 4.2 : -4.2,
+          style: activeBook.style
+        });
+      }
+      spawnDust(finalX, targetY, 8);
+    }
+
+    const placedBook = {
+      x: finalX,
+      y: targetY,
+      w: finalW,
+      h: activeBook.h,
+      style: activeBook.style,
+      localTilt: (offset / prevW) * 0.06
+    };
+    stackedBooks.push(placedBook);
+
+    const torqueImpulse = (offset / Math.max(60, prevW)) * 0.42;
+    towerAngVel += torqueImpulse;
+    impactShake = 1.0;
+
+    level = computeLevel(stackedBooks.length);
+    Storage.data.totalBooks += 1;
+    if (score > Storage.data.bestScore) {
+      Storage.data.bestScore = score;
+      isNewRecord = true;
+    }
+    if (stackedBooks.length > Storage.data.bestHeight) {
+      Storage.data.bestHeight = stackedBooks.length;
+    }
+    Storage.save();
+    updateHUD();
+
+    const comX = getCenterOfMassX();
+    const maxSafeCom = TABLE_WIDTH * 0.42;
+    if (Math.abs(comX) > maxSafeCom || Math.abs(towerAngle) > 0.34) {
+      activeBook = null;
+      triggerCollapse();
+      return;
+    }
+
+    activeBook = null;
+    spawnNextBook();
+  }
+
+  function triggerCollapse() {
+    if (gameState === STATE.COLLAPSING || gameState === STATE.GAMEOVER) return;
+    lastRunBookCount = stackedBooks.length;
+    continueSnapshot = {
+      books: stackedBooks.map(b => ({ ...b, style: { ...b.style, palette: { ...b.style.palette } } })),
+      score,
+      level,
+      towerAngle,
+      towerAngVel
+    };
+    gameState = STATE.COLLAPSING;
+    slowMoTimer = 0.55;
+    collapseTimer = 1.65;
+    Sound.playGameOver();
+    Sound.updateWindAudio(0.2, false);
+
+    const collapseDir = (towerAngle >= 0 ? 1 : -1) || (Wind.current >= 0 ? 1 : -1);
+
+    for (let i = 0; i < stackedBooks.length; i++) {
+      const b = stackedBooks[i];
+      const heightRatio = (i + 1) / Math.max(1, stackedBooks.length);
+      const swayX = Math.sin(towerAngle) * Math.abs(b.y) * 0.65 * heightRatio;
+      fallingPieces.push({
+        x: b.x + swayX,
+        y: b.y,
+        w: b.w,
+        h: b.h,
+        vx: collapseDir * (60 + heightRatio * 190) + (Math.random() - 0.5) * 70,
+        vy: -40 - heightRatio * 80,
+        angle: towerAngle * heightRatio,
+        vAngle: collapseDir * (1.2 + heightRatio * 3.5),
+        style: b.style
+      });
+      spawnDust(b.x + swayX, b.y - b.h / 2, 3);
+    }
+    stackedBooks = [];
+  }
+
+  /* =========================================================================
+     8. PARTICLES & VISUAL EFFECTS
+     ========================================================================= */
+  function spawnDust(x, y, count) {
+    for (let i = 0; i < count; i++) {
+      particles.push({
+        type: 'dust',
+        x: x + (Math.random() - 0.5) * 50,
+        y: y + (Math.random() - 0.5) * 10,
+        vx: (Math.random() - 0.5) * 70 + Wind.current * 60,
+        vy: -15 - Math.random() * 35,
+        size: 3 + Math.random() * 4,
+        alpha: 0.75,
+        life: 0.6 + Math.random() * 0.4
+      });
+    }
+  }
+
+  function spawnSparkles(x, y, count) {
+    for (let i = 0; i < count; i++) {
+      const ang = (Math.PI * 2 * i) / count + Math.random() * 0.3;
+      const spd = 45 + Math.random() * 85;
+      particles.push({
+        type: 'spark',
+        x,
+        y,
+        vx: Math.cos(ang) * spd,
+        vy: Math.sin(ang) * spd - 20,
+        size: 3 + Math.random() * 3,
+        alpha: 1,
+        life: 0.55 + Math.random() * 0.25
+      });
+    }
+  }
+
+  function updateAmbientParticles(dt) {
+    if (particles.length < 48 && Math.random() < 0.45) {
+      const fromLeft = Wind.current >= 0;
+      particles.push({
+        type: Math.random() < 0.32 ? 'leaf' : 'mote',
+        x: fromLeft ? -viewW * 0.6 : viewW * 0.6,
+        y: Camera.y + (Math.random() - 0.5) * (viewH / Camera.zoom),
+        vx: Wind.current * 240 + (fromLeft ? 35 : -35),
+        vy: -10 + Math.random() * 28,
+        size: 3 + Math.random() * 4.5,
+        rot: Math.random() * Math.PI * 2,
+        vRot: (Math.random() - 0.5) * 4,
+        alpha: 0.55 + Math.random() * 0.35,
+        life: 5.5
+      });
+    }
+
+    if (Math.abs(Wind.current) > 0.14 && windLines.length < 14 && Math.random() < Math.abs(Wind.current) * 0.5) {
+      const dir = Wind.current >= 0 ? 1 : -1;
+      windLines.push({
+        x: -dir * (viewW * 0.65),
+        y: Camera.y + (Math.random() - 0.5) * (viewH / Camera.zoom) * 0.85,
+        len: 45 + Math.abs(Wind.current) * 110,
+        speed: dir * (280 + Math.abs(Wind.current) * 480),
+        alpha: 0.12 + Math.abs(Wind.current) * 0.25,
+        life: 1.8
+      });
+    }
+
+    for (let i = particles.length - 1; i >= 0; i--) {
+      const p = particles[i];
+      p.life -= dt;
+      if (p.life <= 0) {
+        particles.splice(i, 1);
+        continue;
+      }
+      if (p.type === 'leaf' || p.type === 'mote') {
+        p.vx += (Wind.current * 220 - p.vx) * 2 * dt;
+        p.x += p.vx * dt;
+        p.y += (p.vy + Math.sin(p.life * 4) * 14) * dt;
+        if (p.rot !== undefined) p.rot += p.vRot * dt;
+      } else {
+        p.x += p.vx * dt;
+        p.y += p.vy * dt;
+        p.vy += 90 * dt;
+        p.alpha = Math.max(0, p.life * 1.5);
+      }
+    }
+
+    for (let i = windLines.length - 1; i >= 0; i--) {
+      const w = windLines[i];
+      w.x += w.speed * dt;
+      w.life -= dt;
+      if (w.life <= 0) windLines.splice(i, 1);
+    }
+  }
+
+  /* =========================================================================
+     9. RENDERING ENGINE (Cozy Library, 3D Books, Depth & Lighting)
+     ========================================================================= */
+  function drawBackground() {
+    const altitudeTint = Math.min(1, stackedBooks.length / 45);
+    const grad = ctx.createLinearGradient(0, 0, 0, viewH);
+    grad.addColorStop(0, altitudeTint > 0.5 ? '#1c2538' : '#2b1b12');
+    grad.addColorStop(0.55, '#3d2518');
+    grad.addColorStop(1, '#22130b');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, viewW, viewH);
+
+    // Parallax Tall Arched Library Window
+    const winW = Math.min(260, viewW * 0.62);
+    const winH = viewH * 0.68;
+    const winX = (viewW - winW) * 0.5 - Camera.x * 0.12;
+    const winY = viewH * 0.11;
+
+    ctx.save();
+    ctx.beginPath();
+    ctx.roundRect(winX, winY, winW, winH, [winW * 0.5, winW * 0.5, 12, 12]);
+    ctx.clip();
+
+    const skyGrad = ctx.createLinearGradient(0, winY, 0, winY + winH);
+    skyGrad.addColorStop(0, '#5a8ab8');
+    skyGrad.addColorStop(0.55, '#f2b880');
+    skyGrad.addColorStop(1, '#fae1b8');
+    ctx.fillStyle = skyGrad;
+    ctx.fillRect(winX, winY, winW, winH);
+
+    // Drifting clouds
+    const t = performance.now() * 0.00008;
+    ctx.fillStyle = 'rgba(255, 250, 240, 0.45)';
+    for (let c = 0; c < 3; c++) {
+      const cx = winX + (((t * (1 + c * 0.3) + c * 0.37) % 1.3) - 0.15) * winW;
+      const cy = winY + winH * (0.24 + c * 0.16);
+      ctx.beginPath();
+      ctx.ellipse(cx, cy, 42 + c * 10, 14, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Window wooden mullions
+    ctx.strokeStyle = '#3a2114';
+    ctx.lineWidth = 7;
+    ctx.beginPath();
+    ctx.moveTo(winX + winW * 0.5, winY);
+    ctx.lineTo(winX + winW * 0.5, winY + winH);
+    ctx.moveTo(winX, winY + winH * 0.38);
+    ctx.lineTo(winX + winW, winY + winH * 0.38);
+    ctx.moveTo(winX, winY + winH * 0.72);
+    ctx.lineTo(winX + winW, winY + winH * 0.72);
+    ctx.stroke();
+    ctx.restore();
+
+    // Window outer frame
+    ctx.strokeStyle = '#4c2c1b';
+    ctx.lineWidth = 9;
+    ctx.beginPath();
+    ctx.roundRect(winX, winY, winW, winH, [winW * 0.5, winW * 0.5, 12, 12]);
+    ctx.stroke();
+
+    // Warm Sunbeam Diagonal Shafts
+    ctx.save();
+    const sunGrad = ctx.createLinearGradient(winX + winW * 0.3, winY, winX + winW * 0.9, viewH);
+    sunGrad.addColorStop(0, 'rgba(255, 230, 175, 0.16)');
+    sunGrad.addColorStop(1, 'rgba(255, 215, 145, 0.0)');
+    ctx.fillStyle = sunGrad;
+    ctx.beginPath();
+    ctx.moveTo(winX + 15, winY + 40);
+    ctx.lineTo(winX + winW - 15, winY + 40);
+    ctx.lineTo(viewW, viewH);
+    ctx.lineTo(0, viewH);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+
+    // Parallax Side Bookshelves
+    const shelfW = Math.max(46, (viewW - winW) * 0.42);
+    drawBookshelfSide(0, shelfW);
+    drawBookshelfSide(viewW - shelfW, shelfW);
+  }
+
+  function drawBookshelfSide(x, w) {
+    ctx.fillStyle = '#25150c';
+    ctx.fillRect(x, 0, w, viewH);
+
+    const shelfSpacing = 92;
+    const parallaxY = (Camera.y * 0.25) % shelfSpacing;
+    const colors = ['#6b2d2d', '#2d5244', '#314966', '#7a5229', '#54354c'];
+
+    for (let y = -shelfSpacing - parallaxY; y < viewH + shelfSpacing; y += shelfSpacing) {
+      ctx.fillStyle = '#3d2314';
+      ctx.fillRect(x, y + shelfSpacing - 10, w, 10);
+
+      let bx = x + 6;
+      let idx = Math.abs(Math.floor((y + Camera.y * 0.25) / shelfSpacing));
+      while (bx < x + w - 12) {
+        const bw = 11 + ((idx * 7) % 7);
+        const bh = 54 + ((idx * 13) % 20);
+        ctx.fillStyle = colors[idx % colors.length];
+        ctx.fillRect(bx, y + shelfSpacing - 10 - bh, bw, bh);
+        ctx.fillStyle = 'rgba(255,220,160,0.22)';
+        ctx.fillRect(bx + 2, y + shelfSpacing - 10 - bh + 8, bw - 4, 3);
+        bx += bw + 2;
+        idx++;
+      }
+    }
+
+    const edgeGrad = ctx.createLinearGradient(x, 0, x + w, 0);
+    edgeGrad.addColorStop(0, 'rgba(0,0,0,0.45)');
+    edgeGrad.addColorStop(0.5, 'rgba(0,0,0,0)');
+    edgeGrad.addColorStop(1, 'rgba(0,0,0,0.45)');
+    ctx.fillStyle = edgeGrad;
+    ctx.fillRect(x, 0, w, viewH);
+  }
+
+  function drawWoodenTable() {
+    const tableW = TABLE_WIDTH;
+    const tableH = 28;
+    const legW = 24;
+    const legH = 260;
+
+    ctx.fillStyle = '#3b1e0f';
+    ctx.fillRect(-tableW * 0.38, tableH - 2, legW, legH);
+    ctx.fillRect(tableW * 0.38 - legW, tableH - 2, legW, legH);
+
+    const topGrad = ctx.createLinearGradient(0, -8, 0, tableH);
+    topGrad.addColorStop(0, '#8c4c27');
+    topGrad.addColorStop(0.35, '#6e3819');
+    topGrad.addColorStop(1, '#47210c');
+    ctx.fillStyle = topGrad;
+    ctx.beginPath();
+    ctx.roundRect(-tableW / 2, 0, tableW, tableH, [6, 6, 10, 10]);
+    ctx.fill();
+
+    ctx.fillStyle = 'rgba(255, 210, 155, 0.25)';
+    ctx.fillRect(-tableW / 2 + 6, 1, tableW - 12, 3);
+
+    // Center balance guide mark
+    ctx.fillStyle = 'rgba(255, 215, 130, 0.35)';
+    ctx.beginPath();
+    ctx.moveTo(-6, 0);
+    ctx.lineTo(6, 0);
+    ctx.lineTo(0, 6);
+    ctx.closePath();
+    ctx.fill();
+  }
+
+  function drawMotif(motif, x, y, size, color) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.fillStyle = color;
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 1.5;
+
+    if (motif === 'star') {
+      ctx.beginPath();
+      for (let i = 0; i < 5; i++) {
+        const a1 = (i * Math.PI * 2) / 5 - Math.PI / 2;
+        const a2 = a1 + Math.PI / 5;
+        ctx.lineTo(Math.cos(a1) * size, Math.sin(a1) * size);
+        ctx.lineTo(Math.cos(a2) * (size * 0.45), Math.sin(a2) * (size * 0.45));
+      }
+      ctx.closePath();
+      ctx.fill();
+    } else if (motif === 'moon') {
+      ctx.beginPath();
+      ctx.arc(0, 0, size * 0.85, 0.35 * Math.PI, 1.65 * Math.PI);
+      ctx.arc(size * 0.35, 0, size * 0.72, 1.55 * Math.PI, 0.45 * Math.PI, true);
+      ctx.closePath();
+      ctx.fill();
+    } else if (motif === 'crown') {
+      ctx.beginPath();
+      ctx.moveTo(-size, size * 0.55);
+      ctx.lineTo(-size, -size * 0.35);
+      ctx.lineTo(-size * 0.35, size * 0.1);
+      ctx.lineTo(0, -size * 0.65);
+      ctx.lineTo(size * 0.35, size * 0.1);
+      ctx.lineTo(size, -size * 0.35);
+      ctx.lineTo(size, size * 0.55);
+      ctx.closePath();
+      ctx.fill();
+    } else if (motif === 'leaf') {
+      ctx.beginPath();
+      ctx.ellipse(0, 0, size * 0.95, size * 0.45, -0.35, 0, Math.PI * 2);
+      ctx.fill();
+    } else if (motif === 'diamond') {
+      ctx.beginPath();
+      ctx.moveTo(0, -size * 0.9);
+      ctx.lineTo(size * 0.7, 0);
+      ctx.lineTo(0, size * 0.9);
+      ctx.lineTo(-size * 0.7, 0);
+      ctx.closePath();
+      ctx.fill();
+    } else {
+      ctx.beginPath();
+      ctx.arc(0, 0, size * 0.55, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  function drawBook3D(book, x, bottomY, angle = 0) {
+    const { w, h, style } = book;
+    const { palette, motif, bands, spineOnLeft } = style;
+    const depth = 8;
+
+    ctx.save();
+    ctx.translate(x, bottomY - h / 2);
+    ctx.rotate(angle);
+
+    // Contact shadow beneath book
+    ctx.fillStyle = 'rgba(15, 7, 3, 0.34)';
+    ctx.fillRect(-w / 2 + 2, h / 2 - 1, w - 4, 4);
+
+    // 3D Top Cover Face
+    ctx.fillStyle = palette.cover;
+    ctx.beginPath();
+    ctx.moveTo(-w / 2, -h / 2);
+    ctx.lineTo(-w / 2 + 6, -h / 2 - depth);
+    ctx.lineTo(w / 2 - 6, -h / 2 - depth);
+    ctx.lineTo(w / 2, -h / 2);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.14)';
+    ctx.beginPath();
+    ctx.moveTo(-w / 2, -h / 2);
+    ctx.lineTo(-w / 2 + 6, -h / 2 - depth);
+    ctx.lineTo(w / 2 - 6, -h / 2 - depth);
+    ctx.lineTo(w / 2, -h / 2);
+    ctx.closePath();
+    ctx.fill();
+
+    // Hardcover Top & Bottom Boards
+    ctx.fillStyle = palette.dark;
+    ctx.beginPath();
+    ctx.roundRect(-w / 2, -h / 2, w, h, 4);
+    ctx.fill();
+
+    // Cream Pages Block
+    const spineW = Math.min(44, w * 0.28);
+    const pageX = spineOnLeft ? -w / 2 + spineW : -w / 2 + 4;
+    const pageW = w - spineW - 4;
+
+    if (pageW > 6) {
+      const pageGrad = ctx.createLinearGradient(0, -h / 2 + 3, 0, h / 2 - 3);
+      pageGrad.addColorStop(0, '#f7ebd2');
+      pageGrad.addColorStop(0.5, '#efe0be');
+      pageGrad.addColorStop(1, '#d9c398');
+      ctx.fillStyle = pageGrad;
+      ctx.fillRect(pageX, -h / 2 + 3, pageW, h - 6);
+
+      // Page lines detail
+      ctx.strokeStyle = 'rgba(130, 102, 68, 0.35)';
+      ctx.lineWidth = 1;
+      for (let py = -h / 2 + 6; py < h / 2 - 4; py += 3.5) {
+        ctx.beginPath();
+        ctx.moveTo(pageX + 1, py);
+        ctx.lineTo(pageX + pageW - 2, py);
+        ctx.stroke();
+      }
+    }
+
+    // Decorated Spine Section
+    const spineX = spineOnLeft ? -w / 2 : w / 2 - spineW;
+    const spineGrad = ctx.createLinearGradient(spineX, 0, spineX + spineW, 0);
+    spineGrad.addColorStop(0, palette.dark);
+    spineGrad.addColorStop(0.35, palette.cover);
+    spineGrad.addColorStop(1, palette.dark);
+    ctx.fillStyle = spineGrad;
+    ctx.beginPath();
+    ctx.roundRect(spineX, -h / 2, spineW, h, 4);
+    ctx.fill();
+
+    // Gold/Accent Decorative Bands
+    ctx.fillStyle = palette.accent;
+    if (bands >= 1) {
+      ctx.fillRect(spineX + 3, -h / 2 + 4, spineW - 6, 2);
+      ctx.fillRect(spineX + 3, h / 2 - 6, spineW - 6, 2);
+    }
+    if (bands >= 2 && h >= 26) {
+      ctx.fillRect(spineX + 5, -h / 2 + 8, spineW - 10, 1.2);
+      ctx.fillRect(spineX + 5, h / 2 - 9.2, spineW - 10, 1.2);
+    }
+
+    if (spineW >= 18) {
+      drawMotif(motif, spineX + spineW / 2, 0, Math.min(6.5, h * 0.24), palette.accent);
+    }
+
+    ctx.restore();
+  }
+
+  function drawWorld() {
+    ctx.save();
+    ctx.translate(viewW * 0.5 - Camera.x * Camera.zoom, viewH * 0.5 - Camera.y * Camera.zoom);
+    ctx.scale(Camera.zoom, Camera.zoom);
+
+    drawWoodenTable();
+
+    const totalH = Math.max(1, Math.abs(getTowerTopY()));
+    for (let i = 0; i < stackedBooks.length; i++) {
+      const b = stackedBooks[i];
+      const heightRatio = Math.abs(b.y - b.h * 0.5) / totalH;
+      const bendFactor = Math.pow(heightRatio, 1.35);
+      const swayX = Math.sin(towerAngle) * Math.abs(b.y) * 0.65 * bendFactor;
+      const bookRot = towerAngle * bendFactor + (b.localTilt || 0);
+      const squashOffset = impactShake * (1 - heightRatio) * 2.2;
+
+      drawBook3D(b, b.x + swayX, b.y + squashOffset, bookRot);
+    }
+
+    if (activeBook && (gameState === STATE.PLAYING || gameState === STATE.PAUSED)) {
+      if (activeBook.state === 'MOVING') {
+        const topY = getTowerTopY();
+        ctx.strokeStyle = 'rgba(255, 224, 145, 0.16)';
+        ctx.setLineDash([4, 5]);
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(activeBook.x, activeBook.y);
+        ctx.lineTo(activeBook.x, topY);
+        ctx.stroke();
+        ctx.setLineDash([]);
+      }
+      drawBook3D(activeBook, activeBook.x, activeBook.y, activeBook.tilt);
+    }
+
+    for (let i = 0; i < fallingPieces.length; i++) {
+      const fp = fallingPieces[i];
+      drawBook3D(fp, fp.x, fp.y, fp.angle);
+    }
+
+    for (let i = 0; i < windLines.length; i++) {
+      const wl = windLines[i];
+      const wGrad = ctx.createLinearGradient(wl.x, wl.y, wl.x + wl.len, wl.y);
+      wGrad.addColorStop(0, 'rgba(255, 250, 235, 0)');
+      wGrad.addColorStop(0.5, `rgba(225, 245, 255, ${wl.alpha})`);
+      wGrad.addColorStop(1, 'rgba(255, 250, 235, 0)');
+      ctx.strokeStyle = wGrad;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(wl.x, wl.y);
+      ctx.quadraticCurveTo(wl.x + wl.len * 0.5, wl.y - 6, wl.x + wl.len, wl.y);
+      ctx.stroke();
+    }
+
+    for (let i = 0; i < particles.length; i++) {
+      const p = particles[i];
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, Math.min(1, p.alpha));
+      if (p.type === 'leaf') {
+        ctx.translate(p.x, p.y);
+        ctx.rotate(p.rot || 0);
+        ctx.fillStyle = '#d98a3c';
+        ctx.beginPath();
+        ctx.ellipse(0, 0, p.size * 1.4, p.size * 0.7, 0, 0, Math.PI * 2);
+        ctx.fill();
+      } else if (p.type === 'spark') {
+        ctx.fillStyle = '#ffe57f';
+        drawMotif('star', p.x, p.y, p.size * 1.3, '#ffe57f');
+      } else {
+        ctx.fillStyle = p.type === 'mote' ? '#fff3d1' : '#cbb89d';
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    ctx.restore();
+  }
+
+  /* =========================================================================
+     10. PHYSICS & MAIN LOOP (Delta-Time Independent)
+     ========================================================================= */
+  function updatePhysics(rawDt) {
+    if (gameState === STATE.PAUSED) return;
+
+    let dt = rawDt;
+    if (gameState === STATE.COLLAPSING && slowMoTimer > 0) {
+      slowMoTimer -= rawDt;
+      dt = rawDt * 0.35;
+    }
+
+    updateWind(dt);
+    updateAmbientParticles(dt);
+
+    if (impactShake > 0) {
+      impactShake = Math.max(0, impactShake - dt * 5);
+    }
+
+    if (gameState === STATE.PLAYING || gameState === STATE.MENU) {
+      const heightFactor = Math.min(2.6, 0.35 + stackedBooks.length * 0.085);
+      const comX = getCenterOfMassX();
+
+      const windTorque = Wind.current * 0.24 * heightFactor;
+      const gravityTorque = (comX / TABLE_WIDTH) * 0.42 * heightFactor;
+      const restoringTorque = -towerAngle * 2.6;
+      const damping = -towerAngVel * 1.85;
+
+      const angularAcc = windTorque + gravityTorque + restoringTorque + damping;
+      towerAngVel += angularAcc * dt;
+      towerAngle += towerAngVel * dt;
+
+      if (gameState === STATE.PLAYING && stackedBooks.length >= 2 && Math.abs(towerAngle) > 0.38) {
+        triggerCollapse();
+      }
+    }
+
+    if (gameState === STATE.PLAYING && activeBook) {
+      const topY = getTowerTopY();
+      if (activeBook.state === 'MOVING') {
+        activeBook.y = topY - 58;
+        const windDrift = Wind.current * (35 + level * 2.5);
+        activeBook.x += (activeBook.vx + windDrift) * dt;
+        activeBook.tilt = Math.sin(performance.now() * 0.006) * 0.03 + Wind.current * 0.05;
+
+        const bound = 165;
+        if (activeBook.x > bound) {
+          activeBook.x = bound;
+          activeBook.vx = -Math.abs(activeBook.vx);
+        } else if (activeBook.x < -bound) {
+          activeBook.x = -bound;
+          activeBook.vx = Math.abs(activeBook.vx);
+        }
+      } else if (activeBook.state === 'DROPPING') {
+        activeBook.vy += 1850 * dt;
+        activeBook.x += Wind.current * 45 * dt;
+        activeBook.y += activeBook.vy * dt;
+        activeBook.tilt *= 0.85;
+
+        if (activeBook.y >= topY) {
+          activeBook.y = topY;
+          handleBookLanding();
+        }
+      }
+    }
+
+    for (let i = fallingPieces.length - 1; i >= 0; i--) {
+      const fp = fallingPieces[i];
+      fp.vy += 1250 * dt;
+      fp.vx += Wind.current * 140 * dt;
+      fp.x += fp.vx * dt;
+      fp.y += fp.vy * dt;
+      fp.angle += fp.vAngle * dt;
+
+      if (fp.y > 450) {
+        fallingPieces.splice(i, 1);
+      }
+    }
+
+    if (gameState === STATE.COLLAPSING) {
+      collapseTimer -= rawDt;
+      if (collapseTimer <= 0) {
+        finishGameOver();
+      }
+    }
+
+    Camera.update(dt);
+  }
+
+  /* =========================================================================
+     11. UI & STATE CONTROLLERS
+     ========================================================================= */
+  const elMainMenu = document.getElementById('mainMenu');
+  const elHud = document.getElementById('hud');
+  const elHowTo = document.getElementById('howToModal');
+  const elBest = document.getElementById('bestModal');
+  const elPause = document.getElementById('pauseModal');
+  const elGameOver = document.getElementById('gameOverModal');
+  const elBanner = document.getElementById('comboBanner');
+  let bannerTimeout = null;
+
+  function showBanner(text) {
+    elBanner.textContent = text;
+    elBanner.classList.add('show');
+    if (bannerTimeout) clearTimeout(bannerTimeout);
+    bannerTimeout = setTimeout(() => {
+      elBanner.classList.remove('show');
+    }, 850);
+  }
+
+  function updateHUD() {
+    document.getElementById('hudScore').textContent = score;
+    document.getElementById('hudBooks').textContent = stackedBooks.length;
+    document.getElementById('hudBest').textContent = Storage.data.bestScore;
+    document.getElementById('hudLevel').textContent = `LEVEL ${level}`;
+  }
+
+  function updateSoundButtons() {
+    const label = Sound.enabled ? '🔊 SOUND: ON' : '🔇 SOUND: OFF';
+    document.getElementById('btnMenuSound').textContent = label;
+    document.getElementById('btnPauseSound').textContent = label;
+  }
+
+  function setupDemoMenuTower() {
+    stackedBooks = [];
+    let curY = 0;
+    const widths = [178, 166, 172, 158, 162, 148];
+    for (let i = 0; i < widths.length; i++) {
+      const h = 27 + (i % 3) * 2;
+      stackedBooks.push({
+        x: (i % 2 === 0 ? 1 : -1) * 4,
+        y: curY,
+        w: widths[i],
+        h,
+        style: createBookStyle(),
+        localTilt: 0
+      });
+      curY -= h;
+    }
+    towerAngle = 0.03;
+    towerAngVel = 0;
+    Camera.reset();
+  }
+
+  function startNewGame() {
+    Sound.init();
+    Sound.resume();
+
+    stackedBooks = [];
+    fallingPieces = [];
+    particles = [];
+    activeBook = null;
+
+    score = 0;
+    combo = 0;
+    level = 1;
+    lastRunBookCount = 0;
+    continueSnapshot = null;
+    continueUsed = false;
+    document.getElementById('btnContinueAd').disabled = false;
+    document.getElementById('btnContinueAd').style.opacity = '1';
+    document.getElementById('adStatus').textContent = 'Tonton iklan sampai selesai untuk mendapatkan 1 kesempatan lanjut.';
+    isNewRecord = false;
+    towerAngle = 0;
+    towerAngVel = 0;
+    impactShake = 0;
+
+    Wind.current = 0.1;
+    Wind.target = 0.14;
+    Wind.timer = 0;
+    Wind.nextChange = 4.2;
+    Wind.isGust = false;
+
+    Storage.data.gamesPlayed += 1;
+    Storage.save();
+
+    Camera.reset();
+    updateHUD();
+
+    elMainMenu.classList.add('hidden');
+    elPause.classList.add('hidden');
+    elGameOver.classList.add('hidden');
+    elHud.classList.remove('hidden');
+
+    hintShown = true;
+    document.getElementById('tapHint').style.opacity = '1';
+
+    gameState = STATE.PLAYING;
+    spawnNextBook();
+  }
+
+  function pauseGame() {
+    if (gameState !== STATE.PLAYING) return;
+    gameState = STATE.PAUSED;
+    Sound.updateWindAudio(0, false);
+    elPause.classList.remove('hidden');
+  }
+
+  function resumeGame() {
+    if (gameState !== STATE.PAUSED) return;
+    elPause.classList.add('hidden');
+    gameState = STATE.PLAYING;
+  }
+
+  function goToMenu() {
+    gameState = STATE.MENU;
+    Sound.updateWindAudio(0, false);
+    elHud.classList.add('hidden');
+    elPause.classList.add('hidden');
+    elGameOver.classList.add('hidden');
+    elMainMenu.classList.remove('hidden');
+    setupDemoMenuTower();
+  }
+
+  function finishGameOver() {
+    gameState = STATE.GAMEOVER;
+    elHud.classList.add('hidden');
+
+    document.getElementById('goScore').textContent = score;
+    document.getElementById('goBooks').textContent = lastRunBookCount;
+    document.getElementById('goBest').textContent = Storage.data.bestScore;
+
+    const badge = document.getElementById('newRecordBadge');
+    if (isNewRecord && score > 0) badge.classList.remove('hidden');
+    else badge.classList.add('hidden');
+
+    elGameOver.classList.remove('hidden');
+  }
+
+  // Rewarded-ad continuation. Android must call onRewardedAdCompleted only
+  // after its Rewarded Ad SDK confirms that the user earned the reward.
+  function continueAfterReward() {
+    if (gameState !== STATE.GAMEOVER || !continueSnapshot || continueUsed) return;
+
+    stackedBooks = continueSnapshot.books.map(b => ({
+      ...b, style: { ...b.style, palette: { ...b.style.palette } }
+    }));
+    score = continueSnapshot.score;
+    level = continueSnapshot.level;
+    towerAngle = continueSnapshot.towerAngle * 0.45;
+    towerAngVel = 0;
+    activeBook = null;
+    fallingPieces = [];
+    particles = [];
+    windLines = [];
+    combo = 0;
+    continueUsed = true;
+
+    elGameOver.classList.add('hidden');
+    elHud.classList.remove('hidden');
+    gameState = STATE.PLAYING;
+    updateHUD();
+    Camera.reset();
+    spawnNextBook();
+
+    document.getElementById('btnContinueAd').disabled = true;
+    document.getElementById('btnContinueAd').style.opacity = '0.5';
+    document.getElementById('adStatus').textContent = 'Kesempatan lanjut sudah digunakan.';
+  }
+
+  // Native Android rewarded-ad callback.
+  window.onRewardedAdCompleted = continueAfterReward;
+  window.onRewardedAdFailed = function () {
+    document.getElementById('adStatus').textContent = 'Iklan gagal dimuat. Silakan coba lagi atau mulai ulang.';
+  };
+
+  function showContinueRewardedAd() {
+    if (gameState !== STATE.GAMEOVER || continueUsed) return;
+    document.getElementById('adStatus').textContent = 'Memuat iklan...';
+
+    if (window.AndroidAds && typeof window.AndroidAds.showRewardedAd === 'function') {
+      window.AndroidAds.showRewardedAd();
+      return;
+    }
+
+    if (typeof window.showRewardedAd === 'function') {
+      try {
+        const result = window.showRewardedAd();
+        if (result && typeof result.then === 'function') {
+          result.then(earned => {
+            if (earned === true) continueAfterReward();
+            else window.onRewardedAdFailed();
+          }).catch(window.onRewardedAdFailed);
+        }
+      } catch (err) {
+        window.onRewardedAdFailed();
+      }
+      return;
+    }
+
+    document.getElementById('adStatus').textContent =
+      'Iklan belum terhubung. Hubungkan Rewarded Ads di aplikasi Android untuk mengaktifkan fitur ini.';
+  }
+
+  /* =========================================================================
+     12. INPUT HANDLING (One-Handed Mobile Touch + Desktop Keyboard)
+     ========================================================================= */
+  function handlePrimaryTap(e) {
+    if (e.target.closest('button') || e.target.closest('.modal-card')) return;
+    Sound.init();
+    Sound.resume();
+    if (gameState === STATE.PLAYING) {
+      dropActiveBook();
+    }
+  }
+
+  canvas.addEventListener('pointerdown', (e) => {
+    e.preventDefault();
+    handlePrimaryTap(e);
+  }, { passive: false });
+
+  window.addEventListener('keydown', (e) => {
+    if (e.code === 'Space' || e.code === 'ArrowDown' || e.code === 'Enter') {
+      if (gameState === STATE.PLAYING) {
+        e.preventDefault();
+        dropActiveBook();
+      }
+    } else if (e.code === 'Escape' || e.code === 'KeyP') {
+      if (gameState === STATE.PLAYING) pauseGame();
+      else if (gameState === STATE.PAUSED) resumeGame();
+    }
+  });
+
+  document.addEventListener('touchmove', (e) => e.preventDefault(), { passive: false });
+
+  document.getElementById('btnPlay').addEventListener('click', startNewGame);
+  document.getElementById('btnRetry').addEventListener('click', startNewGame);
+  document.getElementById('btnContinueAd').addEventListener('click', showContinueRewardedAd);
+  document.getElementById('btnPauseRestart').addEventListener('click', startNewGame);
+
+  document.getElementById('btnPause').addEventListener('click', pauseGame);
+  document.getElementById('btnResume').addEventListener('click', resumeGame);
+
+  document.getElementById('btnPauseHome').addEventListener('click', goToMenu);
+  document.getElementById('btnGoHome').addEventListener('click', goToMenu);
+
+  document.getElementById('btnHowTo').addEventListener('click', () => {
+    Sound.init();
+    elHowTo.classList.remove('hidden');
+  });
+  document.getElementById('btnCloseHowTo').addEventListener('click', () => {
+    elHowTo.classList.add('hidden');
+  });
+
+  document.getElementById('btnBest').addEventListener('click', () => {
+    Sound.init();
+    document.getElementById('statBestScore').textContent = Storage.data.bestScore;
+    document.getElementById('statBestBooks').textContent = Storage.data.bestHeight;
+    document.getElementById('statTotalBooks').textContent = Storage.data.totalBooks;
+    document.getElementById('statTotalGames').textContent = Storage.data.gamesPlayed;
+    elBest.classList.remove('hidden');
+  });
+  document.getElementById('btnCloseBest').addEventListener('click', () => {
+    elBest.classList.add('hidden');
+  });
+
+  function toggleSound() {
+    Sound.init();
+    Sound.resume();
+    Sound.setEnabled(!Sound.enabled);
+    updateSoundButtons();
+  }
+  document.getElementById('btnMenuSound').addEventListener('click', toggleSound);
+  document.getElementById('btnPauseSound').addEventListener('click', toggleSound);
+
+  /* =========================================================================
+     13. INITIALIZATION & REQUESTANIMATIONFRAME LOOP
+     ========================================================================= */
+  updateSoundButtons();
+  setupDemoMenuTower();
+
+  let lastTimestamp = performance.now();
+  function gameLoop(now) {
+    const rawDt = Math.min(0.05, Math.max(0.001, (now - lastTimestamp) / 1000));
+    lastTimestamp = now;
+
+    updatePhysics(rawDt);
+    drawBackground();
+    drawWorld();
+
+    requestAnimationFrame(gameLoop);
+  }
+  requestAnimationFrame(gameLoop);
+})();
+</script>
+</body>
+</html>

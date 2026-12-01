@@ -1,0 +1,9 @@
+{
+  "name": "windy-book-tower-recovered",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Recovered web assets for Windy Book Tower; Android source must be generated and integrated separately.",
+  "scripts": {"build": "echo 'Web assets recovered in www; no build step needed for this starter.'"},
+  "dependencies": {},
+  "devDependencies": {}
+}
